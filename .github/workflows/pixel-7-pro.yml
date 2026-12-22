@@ -67,3 +67,28 @@ jobs:
         with:
           name: pixel-7-pro-screenshots
           path: build/pixel-7-pro
+
+  screenshots:
+    name: Update the screenshots branch
+    needs: device
+    # Also after a failed test: that is when the pictures matter most.
+    if: always() && github.event_name != 'pull_request' && needs.device.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --name pixel-7-pro-screenshots --dir "$RUNNER_TEMP/shots"
+      - name: Replace the branch contents
+        run: |
+          set -euo pipefail
+          git switch --orphan ci/pixel-7-pro-screenshots
+          cp -r "$RUNNER_TEMP/shots/." .
+          git add -A
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Pixel 7 Pro screenshots for ${GITHUB_SHA}"
+          git push --force origin ci/pixel-7-pro-screenshots
