@@ -1,0 +1,8 @@
+
+com.m8droid.ui.DeviceLayoutTest:..
+
+Time: 35.837
+
+OK (2 tests)
+
+
