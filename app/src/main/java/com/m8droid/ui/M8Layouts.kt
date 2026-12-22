@@ -18,6 +18,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,18 +36,18 @@ import com.m8droid.protocol.M8Commands
 object M8MainLayout {
     const val centersDisplayAndControls: Boolean = false
     const val controlsAnchor: String = "Top"
-    const val quickActionTopFraction: Float = 0.42f
-    // Restored: the pills latch OPT/EDIT/SHIFT into the key mask and sit on top
-    // of direct tap-to-edit instead of replacing it.
+    // The pills latch OPT/EDIT/SHIFT into the key mask alongside direct
+    // tap-to-edit. They have their own row, so they never cover the display.
     const val showsStickyModifierBar: Boolean = true
-    // The control section is no longer capped: it takes its share of the height
-    // and the buttons expand to fill it, width and height.
+    // Split used by PortraitLayoutMetrics when the screen is too short to give
+    // both the full-width display and comfortable controls.
     const val displayWeight: Float = 1.2f
     const val controlsWeight: Float = 1f
 }
 
 @Composable
 fun M8BestLayout(
+    metrics: PortraitLayoutMetrics,
     onKeyStateChanged: (Int) -> Unit,
     screenContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -54,19 +57,13 @@ fun M8BestLayout(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .weight(M8MainLayout.displayWeight)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            screenContent()
-        }
+        DisplaySlot(metrics, screenContent)
         M8Controls(
             onKeyStateChanged = onKeyStateChanged,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(M8MainLayout.controlsWeight)
+                .height(metrics.controlsHeight.dp)
+                .testTag(LayoutTestTags.CONTROLS)
                 .padding(bottom = 8.dp),
             externalKeyMask = externalKeyMask,
         )
@@ -83,6 +80,7 @@ fun M8BestLayout(
  */
 @Composable
 fun M8FullDeviceLayout(
+    metrics: PortraitLayoutMetrics,
     onKeyStateChanged: (Int) -> Unit,
     screenContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,23 +103,17 @@ fun M8FullDeviceLayout(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .padding(horizontal = 8.dp),
+            .background(Color.Black),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(M8MainLayout.displayWeight),
-            contentAlignment = Alignment.Center,
-        ) {
-            screenContent()
-        }
+        DisplaySlot(metrics, screenContent)
 
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(M8MainLayout.controlsWeight),
+                .height(metrics.controlsHeight.dp)
+                .testTag(LayoutTestTags.CONTROLS)
+                .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             // Buttons fill the whole bottom section: four across, three down.
@@ -166,6 +158,30 @@ fun M8FullDeviceLayout(
             }
         }
     }
+}
+
+/** Stable ids the on-device layout test uses to locate each section. */
+object LayoutTestTags {
+    const val HEADER_CONTENT = "header_content"
+    const val MODIFIER_BAR = "modifier_bar"
+    const val DISPLAY = "m8_display"
+    const val CONTROLS = "m8_controls"
+}
+
+/** Display at its measured size, with the pill row above and action strip below. */
+@Composable
+private fun DisplaySlot(metrics: PortraitLayoutMetrics, screenContent: @Composable () -> Unit) {
+    Spacer(Modifier.height(metrics.modifierBarHeight.dp))
+    Box(
+        modifier = Modifier
+            .size(metrics.displayWidth.dp, metrics.displayHeight.dp)
+            .testTag(LayoutTestTags.DISPLAY)
+            .semantics { contentDescription = "M8 display" },
+        contentAlignment = Alignment.Center,
+    ) {
+        screenContent()
+    }
+    Spacer(Modifier.height(metrics.quickActionStripHeight.dp))
 }
 
 private val DEVICE_BUTTON_GAP: Dp = 6.dp

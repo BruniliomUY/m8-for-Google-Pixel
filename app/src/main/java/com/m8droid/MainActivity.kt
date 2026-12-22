@@ -27,11 +27,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.m8droid.data.ButtonLayout
 import com.m8droid.input.KeyMapper
@@ -66,6 +70,11 @@ class MainActivity : ComponentActivity() {
             android.graphics.Color.BLACK
         }
         window.navigationBarColor = android.graphics.Color.BLACK
+        // The app is always dark, so the clock and battery icons must be light.
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         viewModel.startMidi()
 
         setContent {
@@ -236,6 +245,7 @@ private fun M8Theme(content: @Composable () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun M8App(
     viewModel: M8ViewModel,
@@ -319,7 +329,12 @@ private fun M8App(
         viewModel.startLocalEmulator()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // Lets UiAutomator find Compose test tags as resource ids.
+            .semantics { testTagsAsResourceId = true },
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -416,9 +431,10 @@ private fun M8App(
                             )
                         }
                         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            val metrics = PortraitLayoutMetrics.compute(maxWidth.value, maxHeight.value)
                             when (serverSettings.buttonLayout) {
-                                ButtonLayout.BEST -> M8BestLayout(onKeyStateChanged = onKeys, screenContent = screen, externalKeyMask = keyState)
-                                ButtonLayout.FULL_DEVICE -> M8FullDeviceLayout(onKeyStateChanged = onKeys, screenContent = screen, externalKeyMask = keyState)
+                                ButtonLayout.BEST -> M8BestLayout(metrics, onKeyStateChanged = onKeys, screenContent = screen, externalKeyMask = keyState)
+                                ButtonLayout.FULL_DEVICE -> M8FullDeviceLayout(metrics, onKeyStateChanged = onKeys, screenContent = screen, externalKeyMask = keyState)
                             }
 
                             // OPT / EDIT / SHIFT latch into the key mask that every
@@ -432,12 +448,12 @@ private fun M8App(
                                     onClear = { viewModel.clearStickyTouchKeys() },
                                     modifier = Modifier
                                         .align(Alignment.TopStart)
-                                        .padding(8.dp),
+                                        .padding(8.dp)
+                                        .testTag(LayoutTestTags.MODIFIER_BAR),
                                 )
                             }
 
                             if (showTrackerQuickActions) {
-                                val quickActionTop = maxHeight * M8MainLayout.quickActionTopFraction
                                 TrackerQuickActionBar(
                                     status = trackerQuickStatus,
                                     onInsert = {
@@ -457,7 +473,7 @@ private fun M8App(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(y = quickActionTop)
+                                        .offset(y = metrics.quickActionTop.dp)
                                         .padding(end = 8.dp),
                                 )
                             }

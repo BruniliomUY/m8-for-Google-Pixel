@@ -8,21 +8,19 @@ import org.junit.jupiter.api.Test
 
 class ModalOverlayLayoutTest {
     @Test
-    fun `app content draws behind the status bar instead of reserving notch height`() {
+    fun `background draws behind the status bar while the header clears the cutout`() {
         assertTrue(AppWindowLayout.drawsBehindSystemBars)
         assertTrue(AppWindowLayout.statusBarTransparent)
-        assertTrue(AppHeaderLayout.reservesTopCutoutSpace.not())
+        assertTrue(AppHeaderLayout.reservesTopCutoutSpace)
     }
 
     @Test
     fun `main m8 layout pulls controls into the available gap under the display`() {
         assertTrue(M8MainLayout.centersDisplayAndControls.not())
         assertEquals("Top", M8MainLayout.controlsAnchor)
-        assertTrue(M8MainLayout.quickActionTopFraction in 0.35f..0.50f)
-        // The OPT/EDIT/SHIFT pills are back and layer on top of tap-to-edit.
+        // The OPT/EDIT/SHIFT pills complement tap-to-edit from their own row.
         assertTrue(M8MainLayout.showsStickyModifierBar)
-        // The control section is no longer size-capped: it takes its share of
-        // the height and the buttons expand to fill it.
+        // Fallback split for short screens; see PortraitLayoutMetricsTest.
         assertTrue(M8MainLayout.controlsWeight > 0f)
         assertTrue(M8MainLayout.displayWeight > M8MainLayout.controlsWeight)
     }

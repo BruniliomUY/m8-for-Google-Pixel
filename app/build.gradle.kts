@@ -27,6 +27,8 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode.get().toInt()
         versionName = releaseVersionName.get()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["appLabel"] = "M8droid"
     }
 
     signingConfigs {
@@ -50,6 +52,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // Installable fork build. The separate id lets it sit next to the
+        // official app, which is signed with a different key.
+        create("pixel") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".pixel"
+            versionNameSuffix = "-pixel"
+            manifestPlaceholders["appLabel"] = "M8droid Pixel"
+            matchingFallbacks += "release"
         }
     }
 
@@ -112,4 +124,7 @@ dependencies {
     testImplementation("org.json:json:20240303")
     testImplementation("app.cash.turbine:turbine:1.2.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

@@ -67,6 +67,7 @@ fun TutorialOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .onSizeChanged { containerHeightPx = it.height.coerceAtLeast(1) },
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -248,7 +249,7 @@ fun TutorialPausedBanner(
     val screenName = screenNames.getOrElse(currentScreen) { "???" }
 
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(

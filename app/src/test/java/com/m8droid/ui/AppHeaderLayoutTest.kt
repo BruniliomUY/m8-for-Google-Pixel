@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 class AppHeaderLayoutTest {
     @Test
-    fun `header does not reserve top cutout space`() {
-        assertFalse(AppHeaderLayout.reservesTopCutoutSpace)
+    fun `header reserves space for the status bar and camera cutout`() {
+        assertTrue(AppHeaderLayout.reservesTopCutoutSpace)
     }
 
     @Test

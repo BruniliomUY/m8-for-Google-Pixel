@@ -1,6 +1,7 @@
 package com.m8droid.ui
 
 import android.graphics.Bitmap
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -8,11 +9,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
 /**
  * Renders the M8 display bitmap scaled to fit the available space.
@@ -36,6 +41,9 @@ fun M8Screen(
     val imageBitmap = remember(invalidationTick) {
         bitmap.asImageBitmap()
     }
+
+    val sharpShader = remember { if (PixelArtScaling.isShaderSupported) SharpBilinearShader() else null }
+    val shaderPaint = remember { Paint() }
 
     var swipeDelta by remember { mutableFloatStateOf(0f) }
 
@@ -81,12 +89,20 @@ fun M8Screen(
                 } else Modifier
             )
     ) {
+        val scaleX = size.width / 320f
+        val scaleY = size.height / 240f
+        val smooths = PixelArtScaling.needsSmoothing(scaleX) || PixelArtScaling.needsSmoothing(scaleY)
+        if (sharpShader != null && smooths) {
+            shaderPaint.shader = sharpShader.configure(imageBitmap.asAndroidBitmap(), scaleX, scaleY)
+            drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, shaderPaint) }
+            return@Canvas
+        }
         drawImage(
             image = imageBitmap,
             srcOffset = IntOffset.Zero,
             srcSize = IntSize(320, 240),
             dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
             filterQuality = FilterQuality.None,
         )
     }
